@@ -30,35 +30,42 @@ jobs:
       - name: Extract project
         run: |
           mkdir project
-          unzip -q NOVA_VISUALS_Fabric_26.3_cursor_menu_source.zip -d project
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" -print -quit)
 
-      - name: Fix Fabric Loom version
-        run: |
-          PROPS_FILE=$(find project -name gradle.properties -print -quit)
-
-          if [ -z "$PROPS_FILE" ]; then
-            echo "gradle.properties not found"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ZIP archive not found"
             exit 1
           fi
 
-          sed -i 's/^loom_version=.*/loom_version=1.17.1/' "$PROPS_FILE"
+          unzip -q "$ZIP_FILE" -d project
 
-          echo "Checking Loom version:"
-          grep '^loom_version=' "$PROPS_FILE"
+      - name: Fix project configuration
+        run: |
+          PROPS=$(find project -name gradle.properties -print -quit)
+          BUILD=$(find project -name build.gradle -print -quit)
+
+          if [ -z "$PROPS" ] || [ -z "$BUILD" ]; then
+            echo "Project files not found"
+            exit 1
+          fi
+
+          sed -i 's/^loom_version=.*/loom_version=1.17.1/' "$PROPS"
+          sed -i 's/modImplementation/implementation/g' "$BUILD"
+
+          echo "Loom version:"
+          grep '^loom_version=' "$PROPS"
+
+          echo "Dependencies:"
+          grep 'fabric-api' "$BUILD"
 
       - name: Build mod
         run: |
-          BUILD_FILE=$(find project -name build.gradle -print -quit)
-
-          if [ -z "$BUILD_FILE" ]; then
-            echo "build.gradle not found"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$BUILD_FILE")
+          BUILD=$(find project -name build.gradle -print -quit)
+          PROJECT_DIR=$(dirname "$BUILD")
           gradle -p "$PROJECT_DIR" build
 
       - name: Upload JAR
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NOVA-VISUALS-JAR
