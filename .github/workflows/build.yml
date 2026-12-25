@@ -32,19 +32,34 @@ jobs:
           mkdir project
           unzip -q NOVA_VISUALS_Fabric_26.3_cursor_menu_source.zip -d project
 
+      - name: Fix Fabric Loom version
+        run: |
+          PROPS_FILE=$(find project -name gradle.properties -print -quit)
+
+          if [ -z "$PROPS_FILE" ]; then
+            echo "gradle.properties not found"
+            exit 1
+          fi
+
+          sed -i 's/^loom_version=.*/loom_version=1.17.1/' "$PROPS_FILE"
+
+          echo "Checking Loom version:"
+          grep '^loom_version=' "$PROPS_FILE"
+
       - name: Build mod
         run: |
           BUILD_FILE=$(find project -name build.gradle -print -quit)
+
           if [ -z "$BUILD_FILE" ]; then
             echo "build.gradle not found"
             exit 1
           fi
 
-          sed -i "2s/1\.17/1.17.1/" "$BUILD_FILE"
-
-          echo "Checking Fabric Loom version:"
-          sed -n '1,5p' "$BUILD_FILE"
-
           PROJECT_DIR=$(dirname "$BUILD_FILE")
           gradle -p "$PROJECT_DIR" build
 
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-VISUALS-JAR
+          path: project/**/build/libs/*.jar
