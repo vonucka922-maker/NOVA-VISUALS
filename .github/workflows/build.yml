@@ -27,36 +27,31 @@ jobs:
         with:
           gradle-version: "9.6.0"
 
-      - name: Extract project
+      - name: Extract updated project
         run: |
-          mkdir project
-          ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" -print -quit)
+          ZIP_FILE="./NOVA_VISUALS_updated.zip"
 
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ZIP archive not found"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "Updated ZIP archive not found!"
             exit 1
           fi
 
+          mkdir -p project
           unzip -q "$ZIP_FILE" -d project
 
-      - name: Fix project configuration
+      - name: Check project files
         run: |
           PROPS=$(find project -name gradle.properties -print -quit)
           BUILD=$(find project -name build.gradle -print -quit)
 
           if [ -z "$PROPS" ] || [ -z "$BUILD" ]; then
-            echo "Project files not found"
+            echo "Project files not found!"
             exit 1
           fi
 
-          sed -i 's/^loom_version=.*/loom_version=1.17.1/' "$PROPS"
-          sed -i 's/modImplementation/implementation/g' "$BUILD"
-
+          echo "Project configuration found."
           echo "Loom version:"
           grep '^loom_version=' "$PROPS"
-
-          echo "Dependencies:"
-          grep 'fabric-api' "$BUILD"
 
       - name: Build mod
         run: |
@@ -70,3 +65,4 @@ jobs:
         with:
           name: NOVA-VISUALS-JAR
           path: project/**/build/libs/*.jar
+          if-no-files-found: error
