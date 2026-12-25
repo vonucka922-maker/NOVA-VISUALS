@@ -39,6 +39,12 @@ jobs:
             echo "build.gradle not found"
             exit 1
           fi
-          sed -i "s/version '1.17'/version '1.17.20'/" "$BUILD_FILE"
+
+          sed -i "2s/1\.17/1.17.1/" "$BUILD_FILE"
+
+          echo "Checking Fabric Loom version:"
+          sed -n '1,5p' "$BUILD_FILE"
+
           PROJECT_DIR=$(dirname "$BUILD_FILE")
           gradle -p "$PROJECT_DIR" build
+
