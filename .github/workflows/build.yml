@@ -39,19 +39,30 @@ jobs:
           mkdir -p project
           unzip -q "$ZIP_FILE" -d project
 
-      - name: Check project files
+      - name: Fix Loom version
         run: |
           PROPS=$(find project -name gradle.properties -print -quit)
-          BUILD=$(find project -name build.gradle -print -quit)
 
-          if [ -z "$PROPS" ] || [ -z "$BUILD" ]; then
-            echo "Project files not found!"
+          if [ -z "$PROPS" ]; then
+            echo "gradle.properties not found!"
             exit 1
           fi
 
-          echo "Project configuration found."
-          echo "Loom version:"
+          sed -i 's/^loom_version=.*/loom_version=1.17.1/' "$PROPS"
+
+          echo "Using Loom:"
           grep '^loom_version=' "$PROPS"
+
+      - name: Check project files
+        run: |
+          BUILD=$(find project -name build.gradle -print -quit)
+
+          if [ -z "$BUILD" ]; then
+            echo "build.gradle not found!"
+            exit 1
+          fi
+
+          echo "Build file found."
 
       - name: Build mod
         run: |
